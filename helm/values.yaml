@@ -1,0 +1,53 @@
+replicaCount: 1
+
+image:
+  repository: kasparov112000/youtube-downloader
+  pullPolicy: Always
+  tag: "latest"
+
+imagePullSecrets:
+  - name: regcred
+
+nameOverride: ""
+fullnameOverride: ""
+
+serviceAccount:
+  create: true
+  annotations: {}
+  name: ""
+
+podAnnotations: {}
+
+podSecurityContext: {}
+
+securityContext: {}
+
+service:
+  type: ClusterIP
+  port: 3017
+
+ingress:
+  enabled: false
+
+resources:
+  limits:
+    cpu: 500m
+    memory: 512Mi
+  requests:
+    cpu: 200m
+    memory: 256Mi
+
+autoscaling:
+  enabled: false
+
+nodeSelector: {}
+
+tolerations: []
+
+affinity: {}
+
+# Environment variables
+env:
+  TEMP_AUDIO_DIR: "/tmp/youtube-downloads"
+  MAX_VIDEO_LENGTH_SECONDS: "7200"
+  YOUTUBE_COOKIES_FILE: "/etc/youtube/cookies.txt"

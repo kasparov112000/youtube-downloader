@@ -1,0 +1,63 @@
+name: Build, push, and deploy
+
+on:
+  push:
+    branches: [ main ]
+  workflow_dispatch:
+
+jobs:
+  build-push-deploy:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: WyriHaximus/github-action-helm3@v2
+
+      - name: Checkout main
+        uses: actions/checkout@v2
+
+      - name: Update SHA
+        run: echo $GITHUB_SHA
+
+      - name: Install doctl
+        uses: digitalocean/action-doctl@v2
+        with:
+          token: ${{ secrets.DIGITALOCEAN_ACCESS_TOKEN }}
+
+      - name: Login to DockerHub
+        uses: docker/login-action@v1
+        with:
+          username: ${{ secrets.DOCKERHUB_USERNAME }}
+          password: ${{ secrets.DOCKERHUB_TOKEN }}
+
+      - name: Build and push
+        run: |
+          docker build -t kasparov112000/youtube-downloader:latest -t kasparov112000/youtube-downloader:${{ github.sha }} .
+          docker push kasparov112000/youtube-downloader:latest
+          docker push kasparov112000/youtube-downloader:${{ github.sha }}
+        timeout-minutes: 10
+
+      - name: Save DigitalOcean kubeconfig with short-lived credentials
+        run: doctl kubernetes cluster kubeconfig save --expiry-seconds 600 3b23a2dd-3391-4d1a-a478-e2a5564de99c
+
+      - name: Wait for image availability
+        run: |
+          echo "Waiting for image to be available..."
+          sleep 30
+
+      - name: Prep helm chart
+        run: |
+          cd helm
+          helm dependency update
+
+      - name: Deploy
+        run: |
+          helm upgrade youtube-downloader ./helm \
+          --install \
+          --namespace=default \
+          --set=image.tag=${{ github.sha }} \
+          --wait \
+          --timeout=5m
+
+      - name: Verify deployment
+        run: |
+          kubectl rollout status deployment/youtube-downloader
+          echo "Deployment complete!"
