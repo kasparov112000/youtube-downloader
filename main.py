@@ -11,6 +11,7 @@ from pathlib import Path
 from typing import Optional
 from fastapi import FastAPI, HTTPException, Response
 from fastapi.responses import FileResponse
+from starlette.background import BackgroundTask
 from pydantic import BaseModel, HttpUrl
 import yt_dlp
 import logging
@@ -149,7 +150,7 @@ async def download_audio(request: DownloadRequest):
                 path=output_path,
                 filename=os.path.basename(output_path),
                 media_type='audio/mpeg',
-                background=lambda: cleanup_download_dir(download_dir)
+                background=BackgroundTask(cleanup_download_dir, download_dir)
             )
 
     except yt_dlp.utils.DownloadError as e:
