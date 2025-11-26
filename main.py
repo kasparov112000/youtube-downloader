@@ -179,6 +179,9 @@ async def get_video_info(request: DownloadRequest):
     url = str(request.url)
     logger.info(f"Info request for: {url}")
 
+    # Create temp directory for cookies copy (yt-dlp may try to update cookies)
+    temp_dir = tempfile.mkdtemp(dir=TEMP_DIR)
+
     try:
         ydl_opts = {
             'quiet': True,
@@ -186,9 +189,27 @@ async def get_video_info(request: DownloadRequest):
             'extract_flat': False,
         }
 
-        # Add cookies if available
+        # Add cookies if available - copy to writable location
         if os.path.exists(COOKIES_FILE):
-            ydl_opts['cookiefile'] = COOKIES_FILE
+            cookies_copy = os.path.join(temp_dir, 'cookies.txt')
+            shutil.copy(COOKIES_FILE, cookies_copy)
+            ydl_opts['cookiefile'] = cookies_copy
+            logger.info(f"Using cookies from: {cookies_copy}")
+
+        # Add anti-bot headers
+        ydl_opts['http_headers'] = {
+            'User-Agent': 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.0.0 Safari/537.36',
+            'Accept': 'text/html,application/xhtml+xml,application/xml;q=0.9,*/*;q=0.8',
+            'Accept-Language': 'en-us,en;q=0.5',
+            'Sec-Fetch-Mode': 'navigate',
+        }
+
+        # Use mobile client to avoid bot detection
+        ydl_opts['extractor_args'] = {
+            'youtube': {
+                'player_client': ['android', 'web']
+            }
+        }
 
         with yt_dlp.YoutubeDL(ydl_opts) as ydl:
             info = ydl.extract_info(url, download=False)
@@ -206,6 +227,9 @@ async def get_video_info(request: DownloadRequest):
     except Exception as e:
         logger.error(f"Unexpected error: {str(e)}")
         raise HTTPException(status_code=500, detail=str(e))
+    finally:
+        # Clean up temp directory
+        cleanup_download_dir(temp_dir)
 
 def cleanup_download_dir(dir_path: str):
     """Clean up download directory"""
