@@ -42,7 +42,10 @@ autoscaling:
 
 nodeSelector: {}
 
-tolerations: []
+tolerations:
+  - key: "node.kubernetes.io/memory-pressure"
+    operator: "Exists"
+    effect: "NoSchedule"
 
 affinity: {}
 
@@ -51,3 +54,4 @@ env:
   TEMP_AUDIO_DIR: "/tmp/youtube-downloads"
   MAX_VIDEO_LENGTH_SECONDS: "7200"
   YOUTUBE_COOKIES_FILE: "/etc/youtube/cookies.txt"
+  YOUT_API_KEY: "e649feb715c44eb8a5ce287c621fe661"

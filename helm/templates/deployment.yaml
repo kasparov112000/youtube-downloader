@@ -42,6 +42,8 @@ spec:
               value: {{ .Values.env.MAX_VIDEO_LENGTH_SECONDS | quote }}
             - name: YOUTUBE_COOKIES_FILE
               value: {{ .Values.env.YOUTUBE_COOKIES_FILE | quote }}
+            - name: YOUT_API_KEY
+              value: {{ .Values.env.YOUT_API_KEY | quote }}
           ports:
             - name: http
               containerPort: {{ .Values.service.port }}
